@@ -390,7 +390,9 @@ NB_MODULE(AHMAPIpy, m) {
             tuple[int, int]: A tuple containing the two bytes used to control low-level features.
         )doc")
 
-        .def("rdr_set_sequence", &RadarHandler::rdr_set_sequence, "txSeqMask"_a, "rxSeqMask"_a, "numSeq"_a, R"doc(
+        .def("rdr_set_sequence", [](RadarHandler &self, std::vector<uint8_t> txSeqMask, std::vector<uint8_t> rxSeqMask, int numSeq) -> void {
+            self.rdr_set_sequence(txSeqMask.data(), rxSeqMask.data(), numSeq); }, "txSeqMask"_a, "rxSeqMask"_a, "numSeq"_a,
+        R"doc(
         Controls the antenna channels activation for each sequence. The command has two parameters that are
         two arrays, both same dimensions, encoding the active channels for each acquisition.
 
