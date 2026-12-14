@@ -390,16 +390,19 @@ NB_MODULE(AHMAPIpy, m) {
             tuple[int, int]: A tuple containing the two bytes used to control low-level features.
         )doc")
 
-        .def("rdr_set_sequence", [](RadarHandler &self, std::vector<uint8_t> txSeqMask, std::vector<uint8_t> rxSeqMask, int numSeq) -> void {
-            self.rdr_set_sequence(txSeqMask.data(), rxSeqMask.data(), numSeq); }, "txSeqMask"_a, "rxSeqMask"_a, "numSeq"_a,
+        .def("rdr_set_sequence", [](RadarHandler &self, std::vector<uint8_t> txSeqMask, std::vector<uint8_t> rxSeqMask) -> void {
+            if (txSeqMask.size() != rxSeqMask.size()) {
+                throw std::invalid_argument("txSeqMask and rxSeqMask must have the same length");
+            }
+            self.rdr_set_sequence(txSeqMask.data(), rxSeqMask.data(), txSeqMask.size());
+        }, "txSeqMask"_a, "rxSeqMask"_a,
         R"doc(
         Controls the antenna channels activation for each sequence. The command has two parameters that are
         two arrays, both same dimensions, encoding the active channels for each acquisition.
 
         Args:
-            txSeqMask (int): Transmit antennas selection
-            rxSeqMask (int): Recevier antenna selection
-            numSeq (int): Number of sequence
+            txSeqMask (list): Transmit antennas selection
+            rxSeqMask (list): Recevier antenna selection
         )doc")
         .def("rdr_get_sequence", [](RadarHandler &self) {
             uint8_t x[16] = {0};
@@ -411,13 +414,13 @@ NB_MODULE(AHMAPIpy, m) {
             }
             std::vector<uint8_t> tx_valid(x, x + z);
             std::vector<uint8_t> rx_valid(y, y + z);
-            return nb::make_tuple(tx_valid, rx_valid, z);
+            return nb::make_tuple(tx_valid, rx_valid);
         }, R"doc(
         Controls the antenna channels activation for each sequence. The command has two parameters that are
         two arrays, both same dimensions, encoding the active channels for each acquisition.
 
         Returns:
-            tuple[int, int, int]: A tuple containing (txSeqMask, rxSeqMask, numSeq), representing the two bytes
+            tuple[list, list]: A tuple containing (txSeqMask, rxSeqMask, numSeq), representing the two bytes
             for the current transmit and receive antenna selections, respectively, and the number of sequence.
         )doc")
 
@@ -668,22 +671,24 @@ NB_MODULE(AHMAPIpy, m) {
             int: Current number of acquisitions per request.
         )doc")
 
-        .def("rdr_conv_mask2sequence", [](RadarHandler &self, std::vector<uint8_t> txMask, std::vector<uint8_t> rxMask,  int num) {
+        .def("rdr_conv_mask2sequence", [](RadarHandler &self, std::vector<uint8_t> txMask, std::vector<uint8_t> rxMask) {
+            if (txMask.size() != rxMask.size()) {
+                throw std::invalid_argument("txMask and rxMask must have the same length");
+            }
             scanSequence_t seq;
-            int state = self.rdr_conv_mask2sequence(txMask.data(), rxMask.data(), &seq, num);
+            int state = self.rdr_conv_mask2sequence(txMask.data(), rxMask.data(), &seq, txMask.size());
 
             if (state != 0) {
                 throw std::runtime_error("Communication problem");
             }
 
             return seq;
-        }, "txMask"_a, "rxMask"_a, "num"_a, R"doc(
+        }, "txMask"_a, "rxMask"_a, R"doc(
         This command takes two mask vectors and combines them to create a scan sequence.
 
         Args:
-            txMask (int): Transmit mask.
-            rxMask (int): Receiver mask.
-            num (int): Number of antenna combinations.
+            txMask (list): Transmit mask.
+            rxMask (list): Receiver mask.
 
         Returns:
             scanSequence: The generated scan sequence.
